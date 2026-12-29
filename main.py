@@ -154,3 +154,27 @@ initial_state = State(
 
 res = compiled_graph.invoke(initial_state)
 print(res)
+
+
+# === PROCESSING FUNCTIONS ===
+def transcribe_audio(file_path: str):
+    """Transcribe the audio file into text using OpenAI Whisper."""
+    try:
+        print("Transcribing audio file...")
+
+        client = openai.OpenAI()
+        with open(file_path, "rb") as audio_file:
+            transcript = client.audio.transcriptions.create(
+                model="whisper-1",
+                file=audio_file,
+                language="es",
+                prompt="This is a meeting in Spanish with multiple participants.",
+                response_format="text",
+            )
+
+        print(f"Transcription result: {transcript.text}")
+        return {"transcription": transcript.text}
+
+    except Exception as e:
+        print(f"Error transcribing audio file: {e}")
+        return f"Error transcribing audio file: {e}"
