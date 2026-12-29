@@ -193,3 +193,13 @@ def process_meeting_minutes(notes: str, app):
 
     res = app.invoke(initial_state)
     return res
+
+
+def display_results(result: State, meeting_num: int) -> None:
+    """Display the meeting results in the terminal."""
+    print(f"\nMeeting {meeting_num} Results")
+    print(f"Participants: {', '.join(result['participants'])}")
+    print(f"Topics: {', '.join(result['topics'])}")
+    print(f"Action items: {', '.join(result['action_items'])}")
+    print(f"Minutes:\n{result['minutes']}")
+    print(f"Summary:\n{result['summary']}")
