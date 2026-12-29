@@ -1,10 +1,11 @@
 from dotenv import load_dotenv
-from typing import TypedDict, List
+from typing import TypedDict, List, Annotated
 from langgraph.graph import StateGraph, START, END
 from langchain_openai import ChatOpenAI
 import os
 import openai
 from tkinter import Tk, filedialog
+from operator import add
 
 load_dotenv()
 
@@ -20,6 +21,7 @@ class State(TypedDict):
     action_items: List[str]  # Action items and owners
     minutes: str  # Formal meeting minutes
     summary: str  # Executive summary
+    logs: Annotated[list[str], add]  # Log of all actions performed on the state
 
 
 # 2. Define the node functions
@@ -38,7 +40,10 @@ def get_meeting_participants(state: State):
 
     print(f"Extracted participants: {participants}")
 
-    return {"participants": participants}
+    return {
+        "participants": participants,
+        "logs": [f"Extracted participants: {participants}"],
+    }
 
 
 def get_meeting_topics(state: State):
@@ -56,7 +61,7 @@ def get_meeting_topics(state: State):
 
     print(f"Extracted topics: {topics}")
 
-    return {"topics": topics}
+    return {"topics": topics, "logs": [f"Extracted topics: {topics}"]}
 
 
 def get_action_items(state: State):
@@ -76,7 +81,10 @@ def get_action_items(state: State):
         action_items = ["No action items found"]
 
     print(f"Extracted action items: {action_items}")
-    return {"action_items": action_items}
+    return {
+        "action_items": action_items,
+        "logs": [f"Extracted action items: {action_items}"],
+    }
 
 
 def get_meeting_minutes(state: State):
@@ -101,7 +109,7 @@ def get_meeting_minutes(state: State):
     - Any follow-up required
     """
     response = llm.invoke(prompt)
-    return {"minutes": response.content}
+    return {"minutes": response.content, "logs": [f"Generated meeting minutes"]}
 
 
 def get_meeting_summary(state: State):
@@ -122,7 +130,7 @@ def get_meeting_summary(state: State):
     Generate a professional summary with 30 words maximum.
     """
     response = llm.invoke(prompt)
-    return {"summary": response.content}
+    return {"summary": response.content, "logs": [f"Generated meeting summary"]}
 
 
 # 3. Create the workflow for processing meeting minutes
@@ -174,7 +182,13 @@ def process_meeting_minutes(notes: str, app):
     """Process the meeting minutes using the provided context."""
 
     initial_state = State(
-        notes=notes, participants=[], topics=[], action_items=[], minutes="", summary=""
+        notes=notes,
+        participants=[],
+        topics=[],
+        action_items=[],
+        minutes="",
+        summary="",
+        logs=[],
     )
 
     res = app.invoke(initial_state)
@@ -189,6 +203,7 @@ def display_results(result: State, meeting_num: int) -> None:
     print(f"Action items: {', '.join(result['action_items'])}")
     print(f"Minutes:\n{result['minutes']}")
     print(f"Summary:\n{result['summary']}")
+    print(f"Logs:\n{chr(10).join(result['logs'])}")
 
 
 # === MAIN EXECUTION ===
