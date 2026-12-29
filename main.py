@@ -178,3 +178,18 @@ def transcribe_audio(file_path: str):
     except Exception as e:
         print(f"Error transcribing audio file: {e}")
         return f"Error transcribing audio file: {e}"
+
+def process_meeting_minutes(notes: str, app):
+    """Process the meeting minutes using the provided context."""
+
+    initial_state = State(
+        notes=notes,
+        participants=[],
+        topics=[],
+        action_items=[],
+        minutes="",
+        summary=""
+    )
+
+    res = app.invoke(initial_state)
+    return res
