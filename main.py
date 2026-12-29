@@ -9,6 +9,14 @@ from operator import add
 
 load_dotenv()
 
+BOLD = "\033[1m"
+RESET = "\033[0m"
+
+
+def _print_heading(emoji: str, title: str) -> None:
+    print(f"\n{BOLD}{emoji} {title}{RESET}")
+
+
 # LLM
 llm = ChatOpenAI(model="gpt-6-luna")
 
@@ -38,7 +46,8 @@ def get_meeting_participants(state: State):
     response = llm.invoke(prompt)
     participants = [p.strip() for p in response.content.split(",") if p.strip()]
 
-    print(f"Extracted participants: {participants}")
+    _print_heading("👥", "Participants extracted")
+    print("\n".join(f"  • {person}" for person in participants) or "  None identified")
 
     return {
         "participants": participants,
@@ -59,7 +68,8 @@ def get_meeting_topics(state: State):
     response = llm.invoke(prompt)
     topics = [t.strip() for t in response.content.split(";") if t.strip()]
 
-    print(f"Extracted topics: {topics}")
+    _print_heading("🧭", "Topics extracted")
+    print("\n".join(f"  • {topic}" for topic in topics) or "  None identified")
 
     return {"topics": topics, "logs": [f"Extracted topics: {topics}"]}
 
@@ -80,7 +90,8 @@ def get_action_items(state: State):
     if action_items == []:
         action_items = ["No action items found"]
 
-    print(f"Extracted action items: {action_items}")
+    _print_heading("✅", "Action items extracted")
+    print("\n".join(f"  • {item}" for item in action_items))
     return {
         "action_items": action_items,
         "logs": [f"Extracted action items: {action_items}"],
@@ -158,7 +169,7 @@ def create_workflow():
 def transcribe_audio(file_path: str) -> str:
     """Transcribe the audio file into text using OpenAI Whisper."""
     try:
-        print("Transcribing audio file...")
+        _print_heading("🎙️", "Transcribing audio")
 
         client = openai.OpenAI()
         with open(file_path, "rb") as audio_file:
@@ -170,11 +181,13 @@ def transcribe_audio(file_path: str) -> str:
                 response_format="text",
             )
 
-        print(f"Transcription length: {len(transcript)}")
+        _print_heading("✅", "Transcription complete")
+        print(f"  {len(transcript)} characters transcribed")
         return transcript
 
     except Exception as e:
-        print(f"Error transcribing audio file: {e}")
+        _print_heading("❌", "Audio transcription failed")
+        print(f"  {e}")
         raise
 
 
@@ -197,33 +210,38 @@ def process_meeting_minutes(notes: str, app):
 
 def display_results(result: State, meeting_num: int) -> None:
     """Display the meeting results in the terminal."""
-    border = "=" * 60
-    divider = "-" * 60
-    print(f"\n{border}\nMEETING {meeting_num} RESULTS\n{border}")
+    border = "=" * 64
+    divider = "-" * 64
+    print(f"\n{border}")
+    print(f"{BOLD}📝 Meeting {meeting_num} Results{RESET}")
+    print(border)
 
-    for title, items in (
-        ("PARTICIPANTS", result["participants"]),
-        ("TOPICS", result["topics"]),
-        ("ACTION ITEMS", result["action_items"]),
-        ("LOGS", result["logs"]),
+    for emoji, title, items in (
+        ("👥", "Participants", result["participants"]),
+        ("🧭", "Topics", result["topics"]),
+        ("✅", "Action items", result["action_items"]),
+        ("📋", "Process log", result["logs"]),
     ):
-        print(f"\n{title}\n{divider}")
-        print("\n".join(f"  - {item}" for item in items) or "  None")
+        print(f"\n{BOLD}{emoji} {title}{RESET}")
+        print(divider)
+        print("\n".join(f"  • {item}" for item in items) or "  None")
 
-    for title, content in (
-        ("MINUTES", result["minutes"]),
-        ("SUMMARY", result["summary"]),
+    for emoji, title, content in (
+        ("📄", "Minutes", result["minutes"]),
+        ("💡", "Summary", result["summary"]),
     ):
-        print(f"\n{title}\n{divider}")
+        print(f"\n{BOLD}{emoji} {title}{RESET}")
+        print(divider)
         print(content or "None")
 
-    print(f"\n{border}")
+    print(f"\n{border}\n")
 
 
 # === MAIN EXECUTION ===
 if __name__ == "__main__":
     app = create_workflow()
 
+    _print_heading("📂", "Select an audio file or transcript")
     Tk().withdraw()  # Hide the root window for file dialog
     file_path = filedialog.askopenfilename(
         title="Select audio file or transcription",
@@ -234,8 +252,8 @@ if __name__ == "__main__":
     )
 
     if not file_path:
-        print("No file selected. Exiting.")
-        raise SystemExit("No file selected. Exiting.")
+        _print_heading("⚠️", "No file selected; exiting")
+        raise SystemExit(1)
 
     ext = file_path.split(".")[-1].lower()
     media_exts = {"mp3", "wav", "m4a", "mp4", "mov", "mkv", "webm"}
@@ -243,8 +261,10 @@ if __name__ == "__main__":
     if ext in media_exts:
         notes = transcribe_audio(file_path)
     else:
+        _print_heading("📄", "Reading transcript")
         with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
             notes = f.read()
+        print(f"  {len(notes)} characters loaded")
 
     result = process_meeting_minutes(notes, app)
     display_results(result, meeting_num=1)
