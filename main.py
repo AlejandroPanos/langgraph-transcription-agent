@@ -2,10 +2,14 @@ from dotenv import load_dotenv
 from typing import TypedDict, List
 from langgraph.graph import StateGraph, START, END
 from langchain_openai import ChatOpenAI
+import os
 import openai
-from tkinter import filedialog
+from tkinter import Tk, filedialog
 
 load_dotenv()
+
+# LLM
+llm = ChatOpenAI(model="gpt-6-luna")
 
 
 # 1. Define the global state
@@ -24,28 +28,105 @@ graph = StateGraph(State)
 
 # 3. Define the node functions
 def get_meeting_participants(state: State):
-    participants = state["participants"]
-    return participants
+    """Extract the list of meeting participants from the state."""
+    prompt = f"""
+    Extract ONLY the list of meeting participants from the following notes:
+
+    {state['notes']}
+
+    Return only the list of participants separated by commas. 
+    Example: Alice, Bob, Charlie
+    """
+    response = llm.invoke(prompt)
+    participants = [p.strip() for p in response.content.split(",") if p.strip()]
+
+    print(f"Extracted participants: {participants}")
+
+    return {"participants": participants}
 
 
 def get_meeting_topics(state: State):
-    topics = state["topics"]
-    return topics
+    """Extract the main topics from the meeting notes."""
+    prompt = f"""
+    Extract ONLY the main topics from the following notes:
+
+    {state['notes']}
+
+    Return only the list of topics separated by semicolons.
+    Example: Budget; Project Timeline; Risks
+    """
+    response = llm.invoke(prompt)
+    topics = [t.strip() for t in response.content.split(";") if t.strip()]
+
+    print(f"Extracted topics: {topics}")
+
+    return {"topics": topics}
 
 
 def get_action_items(state: State):
-    action_items = state["action_items"]
-    return action_items
+    """Extract the action items from the meeting notes."""
+    prompt = f"""
+    Extract ONLY the action items from the following notes:
+
+    {state['notes']}
+
+    Return only the list of action items separated by semicolons.
+    Example: Alice to prepare budget; Bob to update project timeline
+    """
+    response = llm.invoke(prompt)
+    action_items = [a.strip() for a in response.content.split(";") if a.strip()]
+
+    if action_items == []:
+        action_items = ["No action items found"]
+
+    print(f"Extracted action items: {action_items}")
+    return {"action_items": action_items}
 
 
 def get_meeting_minutes(state: State):
-    minutes = state["minutes"]
-    return minutes
+    """Extract the formal meeting minutes from the state."""
+    participants = state["participants"]
+    topics = state["topics"]
+    action_items = (
+        state["action_items"] if state["action_items"] else ["No action items found"]
+    )
+
+    prompt = f"""
+    Prepare formal meeting minutes based on the following details:
+
+    Participants: {', '.join(participants)}
+    Topics: {'; '.join(topics)}
+    Action Items: {'; '.join(action_items)}
+
+    Generate a professional minute with 150 words maximum. It should include:
+    - A brief summary of the discussion
+    - Decisions made
+    - Assigned action items
+    - Any follow-up required
+    """
+    response = llm.invoke(prompt)
+    return {"minutes": response.content}
 
 
 def get_meeting_summary(state: State):
-    summary = state["summary"]
-    return summary
+    """Extract the meeting summary from the state."""
+    participants = state["participants"]
+    topics = state["topics"]
+    action_items = (
+        state["action_items"] if state["action_items"] else ["No action items found"]
+    )
+
+    prompt = f"""
+    Prepare a meeting summary based on the following details:
+
+    Participants: {', '.join(participants)}
+    Topics: {'; '.join(topics)}
+    Action Items: {'; '.join(action_items)}
+
+    Generate a professional summary with 30 words maximum.
+    """
+    response = llm.invoke(prompt)
+    return {"summary": response.content}
 
 
 # 4. Add nodes to the graph
