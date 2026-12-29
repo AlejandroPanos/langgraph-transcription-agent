@@ -197,13 +197,27 @@ def process_meeting_minutes(notes: str, app):
 
 def display_results(result: State, meeting_num: int) -> None:
     """Display the meeting results in the terminal."""
-    print(f"\nMeeting {meeting_num} Results")
-    print(f"Participants: {', '.join(result['participants'])}")
-    print(f"Topics: {', '.join(result['topics'])}")
-    print(f"Action items: {', '.join(result['action_items'])}")
-    print(f"Minutes:\n{result['minutes']}")
-    print(f"Summary:\n{result['summary']}")
-    print(f"Logs:\n{chr(10).join(result['logs'])}")
+    border = "=" * 60
+    divider = "-" * 60
+    print(f"\n{border}\nMEETING {meeting_num} RESULTS\n{border}")
+
+    for title, items in (
+        ("PARTICIPANTS", result["participants"]),
+        ("TOPICS", result["topics"]),
+        ("ACTION ITEMS", result["action_items"]),
+        ("LOGS", result["logs"]),
+    ):
+        print(f"\n{title}\n{divider}")
+        print("\n".join(f"  - {item}" for item in items) or "  None")
+
+    for title, content in (
+        ("MINUTES", result["minutes"]),
+        ("SUMMARY", result["summary"]),
+    ):
+        print(f"\n{title}\n{divider}")
+        print(content or "None")
+
+    print(f"\n{border}")
 
 
 # === MAIN EXECUTION ===
