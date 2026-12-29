@@ -155,7 +155,7 @@ def create_workflow():
 
 
 # === PROCESSING FUNCTIONS ===
-def transcribe_audio(file_path: str):
+def transcribe_audio(file_path: str) -> str:
     """Transcribe the audio file into text using OpenAI Whisper."""
     try:
         print("Transcribing audio file...")
@@ -170,12 +170,12 @@ def transcribe_audio(file_path: str):
                 response_format="text",
             )
 
-        print(f"Transcription result: {transcript.text}")
-        return {"transcription": transcript.text}
+        print(f"Transcription length: {len(transcript)}")
+        return transcript
 
     except Exception as e:
         print(f"Error transcribing audio file: {e}")
-        return f"Error transcribing audio file: {e}"
+        raise
 
 
 def process_meeting_minutes(notes: str, app):
