@@ -179,16 +179,12 @@ def transcribe_audio(file_path: str):
         print(f"Error transcribing audio file: {e}")
         return f"Error transcribing audio file: {e}"
 
+
 def process_meeting_minutes(notes: str, app):
     """Process the meeting minutes using the provided context."""
 
     initial_state = State(
-        notes=notes,
-        participants=[],
-        topics=[],
-        action_items=[],
-        minutes="",
-        summary=""
+        notes=notes, participants=[], topics=[], action_items=[], minutes="", summary=""
     )
 
     res = app.invoke(initial_state)
@@ -203,3 +199,33 @@ def display_results(result: State, meeting_num: int) -> None:
     print(f"Action items: {', '.join(result['action_items'])}")
     print(f"Minutes:\n{result['minutes']}")
     print(f"Summary:\n{result['summary']}")
+
+
+# === MAIN EXECUTION ===
+if __name__ == "__main__":
+    app = create_workflow()
+
+    Tk().withdraw()  # Hide the root window for file dialog
+    file_path = filedialog.askopenfilename(
+        title="Select audio file or transcription",
+        filetypes=[
+            ("Video/Audio Files", "*.mp3 *.wav *.m4a *.mp4 *.mov *.mkv *.webm"),
+            ("Text Files", "*.txt *.md"),
+        ],
+    )
+
+    if not file_path:
+        print("No file selected. Exiting.")
+        raise SystemExit("No file selected. Exiting.")
+
+    ext = file_path.split(".")[-1].lower()
+    media_exts = {"mp3", "wav", "m4a", "mp4", "mov", "mkv", "webm"}
+
+    if ext in media_exts:
+        notes = transcribe_audio(file_path)
+    else:
+        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+            notes = f.read()
+
+    result = process_meeting_minutes(notes, app)
+    display_results(result, meeting_num=1)
