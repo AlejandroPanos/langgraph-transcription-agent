@@ -22,11 +22,7 @@ class State(TypedDict):
     summary: str  # Executive summary
 
 
-# 2. Initialize the state graph
-graph = StateGraph(State)
-
-
-# 3. Define the node functions
+# 2. Define the node functions
 def get_meeting_participants(state: State):
     """Extract the list of meeting participants from the state."""
     prompt = f"""
@@ -129,31 +125,25 @@ def get_meeting_summary(state: State):
     return {"summary": response.content}
 
 
-# 4. Add nodes to the graph
-graph.add_node("participants", get_meeting_participants)
-graph.add_node("topics", get_meeting_topics)
-graph.add_node("action_items", get_action_items)
-graph.add_node("minutes", get_meeting_minutes)
-graph.add_node("summary", get_meeting_summary)
+# 3. Create the workflow for processing meeting minutes
+def create_workflow():
+    """Create and compile the meeting-minutes workflow."""
+    graph = StateGraph(State)
 
-# 5. Connect nodes in sequence
-graph.add_edge(START, "participants")
-graph.add_edge("participants", "topics")
-graph.add_edge("topics", "action_items")
-graph.add_edge("action_items", "minutes")
-graph.add_edge("minutes", "summary")
-graph.add_edge("summary", END)
+    graph.add_node("participants", get_meeting_participants)
+    graph.add_node("topics", get_meeting_topics)
+    graph.add_node("action_items", get_action_items)
+    graph.add_node("minutes", get_meeting_minutes)
+    graph.add_node("summary", get_meeting_summary)
 
-# 6. Compile graph
-compiled_graph = graph.compile()
+    graph.add_edge(START, "participants")
+    graph.add_edge("participants", "topics")
+    graph.add_edge("topics", "action_items")
+    graph.add_edge("action_items", "minutes")
+    graph.add_edge("minutes", "summary")
+    graph.add_edge("summary", END)
 
-# 7. Initialize the graph with its initial state
-initial_state = State(
-    notes="", participants=[], topics=[], action_items=[], minutes="", summary=""
-)
-
-res = compiled_graph.invoke(initial_state)
-print(res)
+    return graph.compile()
 
 
 # === PROCESSING FUNCTIONS ===
